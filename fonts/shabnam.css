@@ -1,0 +1,28 @@
+@font-face {
+  font-family: 'Shabnam';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./Shabnam-FD.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Shabnam';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./Shabnam-Medium-FD.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Shabnam';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./Shabnam-Bold-FD.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Shabnam';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./Shabnam-Bold-FD.woff2') format('woff2');
+}

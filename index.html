@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حسابداری آسان</title>
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="app-version" content="3.4.1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="حسابداری آسان">
+    <meta name="application-name" content="حسابداری آسان">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="libs/fontawesome.min.css">
+    <link href="fonts/vazirmatn.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+    <script src="libs/exceljs.min.js"></script>
+    <script src="libs/FileSaver.min.js"></script>
+    <script src="libs/html2canvas.min.js"></script>
+    <script src="libs/jspdf.umd.min.js"></script>
+    <script src="libs/papaparse.min.js"></script>
+</head>
+<body>
+<!-- ========== لاگین / ساخت حساب ========== -->
+<a class="skip-link" href="#mainContent">پرش به محتوا</a>
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-box login-box-pro">
+        <div class="login-brand">
+            <div class="login-avatar" id="loginAvatarBox">
+                <img id="loginAvatarImg" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%;" />
+                <i class="fas fa-wallet" id="loginAvatarIcon"></i>
+            </div>
+            <h2 id="loginTitle">حسابداری آسان</h2>
+            <p class="login-subtitle" id="loginSubtitle">مدیریت مالی ساده و حرفه‌ای</p>
+        </div>
+
+        <div id="loginForm">
+            <button id="biometricLoginBtn" class="btn btn-bio" style="display:none;" onclick="App.loginWithBiometric()">
+                <i class="fas fa-fingerprint"></i>
+                <span>ورود سریع با اثر انگشت</span>
+            </button>
+            <div id="biometricDivider" class="login-divider">
+                <span class="line"></span>
+                <span>ورود با رمز</span>
+                <span class="line"></span>
+            </div>
+            <div class="form-group input-icon-group">
+                <label>نام کاربری</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="loginUsername" placeholder="نام کاربری خود را وارد کنید" autocomplete="username" />
+                </div>
+            </div>
+            <div class="form-group input-icon-group">
+                <label>رمز عبور</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="loginPassword" placeholder="رمز عبور" autocomplete="current-password" />
+                    <button type="button" class="toggle-pass" onclick="App.togglePasswordVisibility('loginPassword', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="error-msg" id="loginError">رمز عبور اشتباه است</div>
+            <button class="btn btn-primary btn-block btn-login" onclick="App.login()">
+                <i class="fas fa-sign-in-alt"></i> ورود به برنامه
+            </button>
+        </div>
+
+        <div id="setupForm" style="display:none;">
+            <div class="setup-badge"><i class="fas fa-user-plus"></i> ساخت حساب جدید</div>
+            <div class="form-group input-icon-group">
+                <label>نام کاربری</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="setupUsername" placeholder="مثلاً علی" autocomplete="username" />
+                </div>
+            </div>
+            <div class="form-group input-icon-group">
+                <label>رمز عبور</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="setupPassword" placeholder="حداقل ۳ کاراکتر" autocomplete="new-password" />
+                </div>
+            </div>
+            <div class="form-group input-icon-group">
+                <label>تکرار رمز عبور</label>
+                <div class="input-with-icon">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="setupPassword2" placeholder="تکرار رمز" autocomplete="new-password" />
+                </div>
+            </div>
+            <div class="error-msg" id="setupError"></div>
+            <button class="btn btn-success btn-block" onclick="App.setupAccount()">
+                <i class="fas fa-check"></i> ساخت حساب و ورود
+            </button>
+            <p class="setup-hint">بعد از ورود می‌توانید عکس و اثر انگشت را تنظیم کنید</p>
+        </div>
+
+        <div class="login-footer-hint" id="loginHint">نسخه ۳.۴.۱</div>
+    </div>
+</div>
+
+<!-- ========== اپلیکیشن اصلی ========== -->
+<div id="appContainer" style="display:none;">
+    <div class="app-shell">
+        <!-- هدر ساده -->
+        <header class="top-bar">
+            <div class="top-bar-actions top-bar-side">
+                <button class="icon-btn" onclick="App.toggleTheme()" title="تغییر تم"><i class="fas fa-moon" id="themeIcon"></i></button>
+            </div>
+            <div class="top-bar-title">
+                <i class="fas fa-wallet"></i>
+                <span id="pageTitle">خانه</span>
+            </div>
+            <div class="top-bar-actions top-bar-side">
+                <button class="icon-btn" onclick="App.logout()" title="خروج"><i class="fas fa-right-from-bracket"></i></button>
+            </div>
+        </header>
+
+        <!-- محتوای صفحات -->
+        <main id="mainContent" class="page-content" id="pageContent">
+
+            <!-- ===== خانه (داشبورد) ===== -->
+            <section id="page-home" class="page active">
+                <div class="form-group" style="margin-bottom:12px;">
+                    <select id="homeAccountFilter" onchange="App.setHomeAccountFilter(this.value)" style="width:100%;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);padding:0 14px;color:var(--text);font-weight:600;">
+                        <option value="">همه حساب‌ها</option>
+                    </select>
+                </div>
+                <div class="quick-grid balance-stats-grid" id="quickStats"></div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3><i class="fas fa-bolt"></i> ثبت سریع</h3>
+                    </div>
+                    <div class="quick-actions-grid">
+                        <button class="quick-btn income" onclick="App.openAddModal('deposit')">
+                            <i class="fas fa-arrow-down"></i>
+                            <span>واریزی</span>
+                        </button>
+                        <button class="quick-btn expense" onclick="App.openAddModal('transaction')">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>هزینه</span>
+                        </button>
+                        <button class="quick-btn account" onclick="App.openAddModal('account')">
+                            <i class="fas fa-university"></i>
+                            <span>حساب جدید</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3><i class="fas fa-tags"></i> خلاصه هزینه‌ها</h3>
+                    </div>
+                    <div id="categoryLegend" class="summary-list"></div>
+                </div>
+
+                </section>
+
+            <!-- ===== حساب‌ها ===== -->
+            <section id="page-accounts" class="page">
+                <div class="list-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchAccounts" placeholder="جستجو در حساب‌ها..." />
+                    </div>
+                    <button class="btn btn-success btn-sm" onclick="App.openAddModal('account')">
+                        <i class="fas fa-plus"></i> جدید
+                    </button>
+                </div>
+                <div id="accountsList" class="cards-list"></div>
+                <div id="accountsEmpty" class="empty-state" style="display:none;">
+                    <i class="fas fa-university"></i>
+                    <p>هنوز حسابی ثبت نشده</p>
+                    <button class="btn btn-primary" onclick="App.openAddModal('account')">افزودن اولین حساب</button>
+                </div>
+            </section>
+
+            <!-- ===== تراکنش‌ها (واریزی + هزینه) ===== -->
+            <section id="page-transactions" class="page">
+                <div class="type-tabs">
+                    <button class="type-tab active" data-type="all" onclick="App.setTxFilter('all')">همه</button>
+                    <button class="type-tab" data-type="deposit" onclick="App.setTxFilter('deposit')">واریزی</button>
+                    <button class="type-tab" data-type="transaction" onclick="App.setTxFilter('transaction')">هزینه</button>
+                </div>
+                <div class="list-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchTransactions" placeholder="جستجو..." />
+                    </div>
+                    <button class="btn btn-success btn-sm" onclick="App.openAddModal('deposit')">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div id="transactionsList" class="cards-list"></div>
+                <div id="transactionsEmpty" class="empty-state" style="display:none;">
+                    <i class="fas fa-exchange-alt"></i>
+                    <p>هنوز تراکنشی ثبت نشده</p>
+                </div>
+            </section>
+
+            
+
+            <!-- page-more kept empty for compatibility; menu is side drawer -->
+            
+            <!-- ===== جستجو ===== -->
+            <section id="page-search" class="page" aria-label="جستجوی سراسری">
+                <div class="page-header">
+                    <h3>جستجو</h3>
+                </div>
+                <div class="search-box" style="margin-bottom:12px;">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="globalSearchInput" placeholder="حساب، واریزی، هزینه..." aria-label="متن جستجو" autocomplete="off" />
+                </div>
+                <div id="globalSearchResults" class="list-container" role="list"></div>
+                <div class="empty-state" id="globalSearchEmpty" style="display:none;">
+                    <i class="fas fa-search"></i>
+                    <p>نتیجه‌ای یافت نشد</p>
+                </div>
+            </section>
+
+            <section id="page-more" class="page" style="display:none;"></section>
+
+            <!-- ===== گزارش (زیرصفحه) ===== -->
+            <section id="page-report" class="page">
+                <div class="back-header">
+                    <button class="icon-btn" onclick="App.navigate('home')"><i class="fas fa-arrow-right"></i></button>
+                    <h3>گزارش پیشرفته</h3>
+                </div>
+                <div class="section-card">
+                    <div class="form-group">
+                        <label>حساب</label>
+                        <select id="reportAccount"><option value="">همه حساب‌ها</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>نوع</label>
+                        <select id="reportType">
+                            <option value="">همه</option>
+                            <option value="deposit">واریزی</option>
+                            <option value="transaction">هزینه</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>دسته‌بندی (هزینه)</label>
+                        <select id="reportCategory"><option value="">همه</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>روش پرداخت</label>
+                        <select id="reportMethod">
+                            <option value="">همه</option>
+                            <option>کارت خوان</option>
+                            <option>کارت به کارت</option>
+                            <option>واریز به حساب</option>
+                            <option>نقدی</option>
+                            <option>دستی</option>
+                            <option>اینترنتی</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>از تاریخ <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(خالی = همه)</span></label>
+                        <div class="date-select-group date-select-wide" id="reportFromGroup">
+                            <select id="reportFromYear"></select>
+                            <span class="sep">/</span>
+                            <select id="reportFromMonth"></select>
+                            <span class="sep">/</span>
+                            <select id="reportFromDay"></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>تا تاریخ <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(خالی = همه)</span></label>
+                        <div class="date-select-group date-select-wide" id="reportToGroup">
+                            <select id="reportToYear"></select>
+                            <span class="sep">/</span>
+                            <select id="reportToMonth"></select>
+                            <span class="sep">/</span>
+                            <select id="reportToDay"></select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="App.generateAdvancedReport()">
+                        <i class="fas fa-search"></i> نمایش گزارش
+                    </button>
+                </div>
+                <div id="reportResult"></div>
+            </section>
+
+            <!-- ===== بایگانی (زیرصفحه) ===== -->
+            <section id="page-archive" class="page">
+                <div class="back-header">
+                    <button class="icon-btn" onclick="App.navigate('home')"><i class="fas fa-arrow-right"></i></button>
+                    <h3>بایگانی</h3>
+                </div>
+                <div class="list-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchArchive" placeholder="جستجو در بایگانی..." />
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="App.clearArchive()"><i class="fas fa-trash"></i></button>
+                </div>
+                <div id="archiveList"></div>
+                <div id="archiveEmpty" class="empty-state" style="display:none;">
+                    <i class="fas fa-box-open"></i>
+                    <p>بایگانی خالی است</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- ناوبری پایین -->
+        <nav class="bottom-nav" id="bottomNav" role="navigation" aria-label="ناوبری اصلی">
+            <button type="button" class="nav-item active" data-page="home" onclick="App.navigate('home')" aria-label="خانه">
+                <span class="nav-icon"><i class="fas fa-home" aria-hidden="true"></i></span>
+                <span>خانه</span>
+            </button>
+            <button type="button" class="nav-item" data-page="accounts" onclick="App.navigate('accounts')" aria-label="حساب‌ها">
+                <span class="nav-icon"><i class="fas fa-wallet" aria-hidden="true"></i></span>
+                <span>حساب‌ها</span>
+            </button>
+            <button type="button" class="nav-item nav-item-add" id="navQuickAdd" onclick="App.openQuickAdd()" aria-label="ثبت سریع">
+                <span class="nav-add-circle" aria-hidden="true"><i class="fas fa-plus"></i></span>
+                <span>ثبت</span>
+            </button>
+            <button type="button" class="nav-item" data-page="transactions" onclick="App.navigate('transactions')" aria-label="تراکنش‌ها">
+                <span class="nav-icon"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span>
+                <span>تراکنش‌ها</span>
+            </button>
+            <button type="button" class="nav-item" id="navFeatures" onclick="App.openSideMenu()" aria-label="امکانات">
+                <span class="nav-icon"><i class="fas fa-th-large" aria-hidden="true"></i></span>
+                <span>بیشتر</span>
+            </button>
+        </nav>
+    </div>
+</div>
+
+<!-- ========== مودال افزودن/ویرایش ========== -->
+
+<!-- ثبت سریع -->
+<div id="quickAddOverlay" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="ثبت سریع" onclick="if(event.target===this)App.closeQuickAdd()">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h3>ثبت سریع</h3>
+            <button type="button" class="modal-close" onclick="App.closeQuickAdd()" aria-label="بستن"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body quick-add-grid">
+            <button type="button" class="quick-add-item deposit" onclick="App.closeQuickAdd();App.openAddModal('deposit')">
+                <i class="fas fa-arrow-down" aria-hidden="true"></i><span>واریزی</span>
+            </button>
+            <button type="button" class="quick-add-item expense" onclick="App.closeQuickAdd();App.openAddModal('transaction')">
+                <i class="fas fa-arrow-up" aria-hidden="true"></i><span>هزینه</span>
+            </button>
+            <button type="button" class="quick-add-item account" onclick="App.closeQuickAdd();App.openAddModal('account')">
+                <i class="fas fa-university" aria-hidden="true"></i><span>حساب</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="formModal" class="modal-overlay" style="display:none;">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h3 id="modalTitle">ثبت جدید</h3>
+            <button class="icon-btn" onclick="App.closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- محتوا به صورت پویا پر می‌شود -->
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary btn-block" id="modalSubmitBtn" onclick="App.submitModal()">
+                <i class="fas fa-check"></i> ثبت
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- quickAddModal removed -->
+
+<!-- ========== مودال تغییر رمز ========== -->
+<div id="changePasswordModal" class="modal-overlay" style="display:none;">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h3><i class="fas fa-key"></i> تغییر رمز</h3>
+            <button class="icon-btn" onclick="App.closeChangePassword()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>رمز فعلی</label>
+                <input type="password" id="oldPassword" />
+            </div>
+            <div class="form-group">
+                <label>رمز جدید</label>
+                <input type="password" id="newPassword" />
+            </div>
+            <div class="form-group">
+                <label>تکرار رمز جدید</label>
+                <input type="password" id="confirmPassword" />
+            </div>
+            <div id="changePassError" class="error-msg" style="display:none;"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-success btn-block" onclick="App.changePassword()"><i class="fas fa-save"></i> ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== مودال تسویه ========== -->
+<div id="settleModal" class="modal-overlay" style="display:none;">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h3>💰 تسویه حساب</h3>
+            <button class="icon-btn" onclick="App.closeSettleModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>حساب مبدأ</label>
+                <input type="text" id="settleFromAccount" readonly class="readonly-input" />
+            </div>
+            <div class="form-group">
+                <label>مبلغ بدهی کل</label>
+                <input type="text" id="settleTotalDebt" readonly class="readonly-input" />
+            </div>
+            <div class="form-group">
+                <label>فاکتور</label>
+                <input type="text" id="settleFactor" class="number-input" value="۰" oninput="App.updateSettleSummary()" />
+            </div>
+            <div class="form-group">
+                <label>بیجک</label>
+                <input type="text" id="settleBojek" class="number-input" value="۰" oninput="App.updateSettleSummary()" />
+            </div>
+            <div class="form-group">
+                <label>برگشت</label>
+                <input type="text" id="settleReturn" class="number-input" value="۰" oninput="App.updateSettleSummary()" />
+            </div>
+            <div class="settle-summary" id="settleSummary">مجموع: ۰ ریال</div>
+            <div class="settle-remaining" id="settleRemaining">مانده: ۰ ریال</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-success btn-block" onclick="App.confirmSettle()">تأیید تسویه</button>
+        </div>
+    </div>
+</div>
+
+<!-- منوی پایین (پاپ‌آپ) -->
+<div id="sideMenuOverlay" class="modal-overlay" style="display:none;" onclick="if(event.target===this)App.closeSideMenu()">
+<aside id="sideMenu" class="modal-sheet side-menu-sheet">
+    <div class="modal-handle"></div>
+    <div class="side-menu-header">
+        <h3><i class="fas fa-th-large"></i> امکانات</h3>
+        <button class="icon-btn" onclick="App.closeSideMenu()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="side-menu-body">
+        <div class="menu-list">
+            <div class="menu-section-label"><i class="fas fa-user"></i> حساب کاربری</div>
+            <button class="menu-item" onclick="App.closeSideMenu();App.openAccountSettings()">
+                <div class="menu-icon-wrap"><i class="fas fa-user-cog"></i></div>
+                <span>مدیریت حساب کاربری</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+
+            <div class="menu-section-label"><i class="fas fa-tools"></i> ابزارها</div>
+            <button class="menu-item" onclick="App.closeSideMenu();App.navigate('search')">
+                <div class="menu-icon-wrap search"><i class="fas fa-search"></i></div>
+                <span>جستجوی سراسری</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <button class="menu-item" onclick="App.closeSideMenu();App.navigate('report')">
+                <div class="menu-icon-wrap report"><i class="fas fa-chart-pie"></i></div>
+                <span>گزارش پیشرفته</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <button class="menu-item" onclick="App.closeSideMenu();App.showArchive()">
+                <div class="menu-icon-wrap archive"><i class="fas fa-archive"></i></div>
+                <span>بایگانی حساب‌ها</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+
+            <div class="menu-section-label"><i class="fas fa-database"></i> داده و پشتیبان</div>
+            <button class="menu-item" onclick="App.closeSideMenu();App.exportSyncPackage()">
+                <div class="menu-icon-wrap sync-out"><i class="fas fa-cloud-upload-alt"></i></div>
+                <span>خروجی همگام‌سازی</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <button class="menu-item" onclick="App.closeSideMenu();App.importSyncPackage()">
+                <div class="menu-icon-wrap sync-in"><i class="fas fa-cloud-download-alt"></i></div>
+                <span>ورود همگام‌سازی</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <button class="menu-item" onclick="App.closeSideMenu();App.backupData()">
+                <div class="menu-icon-wrap backup"><i class="fas fa-download"></i></div>
+                <span>پشتیبان‌گیری</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <button class="menu-item" onclick="App.closeSideMenu();document.getElementById('restoreFile').click()">
+                <div class="menu-icon-wrap restore"><i class="fas fa-upload"></i></div>
+                <span>بازیابی از فایل</span>
+                <i class="fas fa-chevron-left menu-chevron"></i>
+            </button>
+            <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="App.restoreData(event)" />
+
+            <div class="menu-section-label"><i class="fas fa-cog"></i> تنظیمات</div>
+            <div class="menu-item currency-row">
+                <div class="menu-icon-wrap currency"><i class="fas fa-coins"></i></div>
+                <span>واحد پول</span>
+                <div class="currency-toggle">
+                    <button type="button" id="curRialBtn" class="cur-btn active" onclick="App.setCurrency('rial')">ریال</button>
+                    <button type="button" id="curTomanBtn" class="cur-btn" onclick="App.setCurrency('toman')">تومان</button>
+                </div>
+            </div>
+            <button class="menu-item danger" onclick="App.closeSideMenu();App.clearAllData()">
+                <div class="menu-icon-wrap danger"><i class="fas fa-trash-alt"></i></div>
+                <span>پاک کردن همه اطلاعات</span>
+            </button>
+        </div>
+        <div class="section-card backup-history-card">
+            <div class="section-header"><h3><i class="fas fa-history"></i> تاریخچه پشتیبان‌ها</h3></div>
+            <div id="backupHistoryList"></div>
+            <div id="backupHistoryEmpty" class="empty-state" style="display:none;padding:16px;">
+                <p style="font-size:13px;">هنوز پشتیبانی ذخیره نشده</p>
+            </div>
+        </div>
+        <p class="version-text">نسخه ۳.۴.۱ · حسابداری آسان</p>
+    </div>
+</aside>
+</div>
+
+<!-- مدیریت حساب کاربری (پاپ‌آپ) -->
+<div id="accountSettingsModal" class="modal-overlay" style="display:none;">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h3><i class="fas fa-user-cog"></i> مدیریت حساب کاربری</h3>
+            <button class="icon-btn" onclick="App.closeAccountSettings()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div style="text-align:center;margin-bottom:14px;">
+                <div class="avatar-wrap" onclick="document.getElementById('avatarFile').click()" title="تغییر عکس">
+                    <img id="userAvatarPreview" src="" alt="" style="display:none;" />
+                    <div id="userAvatarPlaceholder" class="avatar-placeholder"><i class="fas fa-user"></i></div>
+                    <span class="avatar-edit-badge"><i class="fas fa-camera"></i></span>
+                </div>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">برای تغییر عکس روی تصویر بزنید</p>
+                <input type="file" id="avatarFile" accept="image/*" style="display:none;" onchange="App.setUserAvatar(event)" />
+            </div>
+            <div class="form-group">
+                <label>نام کاربری</label>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="profileUsernameInput" placeholder="نام کاربری" style="flex:1;" />
+                    <button class="btn btn-primary btn-sm" onclick="App.saveUsername()" style="flex-shrink:0;"><i class="fas fa-save"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>رمز عبور جدید</label>
+                <input type="password" id="profileNewPass" placeholder="خالی بگذارید اگر نمی‌خواهید عوض شود" />
+            </div>
+            <div class="form-group">
+                <label>تکرار رمز جدید</label>
+                <input type="password" id="profileNewPass2" placeholder="تکرار رمز جدید" />
+            </div>
+            <div class="form-group">
+                <label>رمز فعلی (برای تغییر رمز لازم است)</label>
+                <input type="password" id="profileOldPass" placeholder="رمز فعلی" />
+            </div>
+            <div id="profileAccountError" class="error-msg" style="display:none;"></div>
+            <button class="btn btn-success btn-block btn-sm" onclick="App.saveAccountSettings()">
+                <i class="fas fa-check"></i> ذخیره تنظیمات حساب
+            </button>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                <button class="btn btn-info btn-sm" id="registerBiometricBtn" onclick="App.registerBiometric()" style="flex:1;">
+                    <i class="fas fa-fingerprint"></i> اثر انگشت
+                </button>
+                <button class="btn btn-outline btn-sm" id="removeBiometricBtn" onclick="App.removeBiometric()" style="display:none;flex:1;">
+                    <i class="fas fa-times"></i> حذف اثر انگشت
+                </button>
+            </div>
+            <p id="biometricStatus" class="hint-text" style="margin-top:8px;"></p>
+        </div>
+    </div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/report.js"></script>
+<script src="js/tests.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
